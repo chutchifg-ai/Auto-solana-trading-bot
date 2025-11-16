@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Solana Auto Trading Bot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .status-card {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .stat-value.positive {
+            color: #10b981;
+        }
+
+        .stat-value.negative {
+            color: #ef4444;
+        }
+
+        .ai-prompt {
+            position: relative;
+        }
+
+        .ai-prompt h2 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .prompt-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        #aiInput {
+            flex: 1;
+            padding: 15px;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        #aiInput:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .response-box {
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .response-box.success {
+            background: #d1fae5;
+            color: #065f46;
+            border: 1px solid #10b981;
+        }
+
+        .response-box.error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #ef4444;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .positions-card {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .position {
+            padding: 15px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .position-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .position-mint {
+            font-family: monospace;
+            font-size: 0.9em;
+            color: #666;
+        }
+
+        .position-pnl {
+            font-weight: bold;
+        }
+
+        .position-details {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            font-size: 0.9em;
+        }
+
+        .detail-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .detail-label {
+            color: #666;
+            font-size: 0.85em;
+        }
+
+        .detail-value {
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-indicator.running {
+            background: #10b981;
+            box-shadow: 0 0 10px #10b981;
+        }
+
+        .status-indicator.stopped {
+            background: #ef4444;
+        }
+
+        .suggestions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .suggestion-btn {
+            padding: 8px 15px;
+            background: #f3f4f6;
+            border: 1px solid #e5e7eb;
+            border-radius: 6px;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .suggestion-btn:hover {
+            background: #e5e7eb;
+            transform: translateY(-1px);
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Solana Auto Trading Bot</h1>
+            <p>AI-Powered Trading Interface</p>
+        </div>
+
+        <!-- Status Card -->
+        <div class="card">
+            <h2>
+                <span class="status-indicator" id="statusIndicator"></span>
+                <span id="statusText">Initializing...</span>
+            </h2>
+            <div class="status-card">
+                <div class="stat">
+                    <div class="stat-label">Total PnL</div>
+                    <div class="stat-value" id="totalPnl">0.00 SOL</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">Total Trades</div>
+                    <div class="stat-value" id="totalTrades">0</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">Success Rate</div>
+                    <div class="stat-value" id="successRate">0%</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">Active Positions</div>
+                    <div class="stat-value" id="activePositions">0</div>
+                </div>
+            </div>
+            <div class="controls">
+                <button class="btn btn-success" id="startBtn" onclick="startBot()">Start Bot</button>
+                <button class="btn btn-danger" id="stopBtn" onclick="stopBot()" disabled>Stop Bot</button>
+            </div>
+        </div>
+
+        <!-- AI Prompt Card -->
+        <div class="card ai-prompt">
+            <h2>💬 AI Trading Assistant</h2>
+            <p style="color: #666; margin-bottom: 15px;">Ask me anything about trading or give me commands in natural language</p>
+            
+            <div class="prompt-container">
+                <input 
+                    type="text" 
+                    id="aiInput" 
+                    placeholder="E.g., 'Buy 0.1 SOL of token ABC...', 'Show my positions', 'Set stop loss to 15%'"
+                    onkeypress="handleKeyPress(event)"
+                />
+                <button class="btn btn-primary" onclick="sendCommand()" id="sendBtn">
+                    Send
+                </button>
+            </div>
+
+            <div class="suggestions">
+                <button class="suggestion-btn" onclick="fillPrompt('Show me my current positions')">📊 Show positions</button>
+                <button class="suggestion-btn" onclick="fillPrompt('What is my total profit and loss?')">💰 Check PnL</button>
+                <button class="suggestion-btn" onclick="fillPrompt('Set stop loss to 15%')">🛡️ Set stop loss</button>
+                <button class="suggestion-btn" onclick="fillPrompt('Set take profit to 40%')">🎯 Set take profit</button>
+            </div>
+
+            <div class="response-box" id="responseBox"></div>
+        </div>
+
+        <!-- Active Positions Card -->
+        <div class="card positions-card">
+            <h2>📈 Active Positions</h2>
+            <div id="positionsList">
+                <div class="empty-state">
+                    No active positions
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ws = null;
+        let isConnected = false;
+
+        // Connect to WebSocket
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${protocol}//${window.location.host}`);
+
+            ws.onopen = () => {
+                console.log('WebSocket connected');
+                isConnected = true;
+            };
+
+            ws.onmessage = (event) => {
+                const message = JSON.parse(event.data);
+                handleWebSocketMessage(message);
+            };
+
+            ws.onclose = () => {
+                console.log('WebSocket disconnected');
+                isConnected = false;
+                setTimeout(connectWebSocket, 3000);
+            };
+
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+            };
+        }
+
+        // Handle WebSocket messages
+        function handleWebSocketMessage(message) {
+            switch (message.type) {
+                case 'status':
+                    updateStatus(message.data);
+                    break;
+                case 'trade':
+                    showNotification(`${message.data.type.toUpperCase()} trade executed`);
+                    break;
+                case 'position':
+                    updatePosition(message.data);
+                    break;
+                case 'error':
+                    showResponse(message.data.message, 'error');
+                    break;
+            }
+        }
+
+        // Update status display
+        function updateStatus(data) {
+            const indicator = document.getElementById('statusIndicator');
+            const statusText = document.getElementById('statusText');
+            const startBtn = document.getElementById('startBtn');
+            const stopBtn = document.getElementById('stopBtn');
+
+            if (data.isRunning) {
+                indicator.className = 'status-indicator running';
+                statusText.textContent = 'Bot Running';
+                startBtn.disabled = true;
+                stopBtn.disabled = false;
+            } else {
+                indicator.className = 'status-indicator stopped';
+                statusText.textContent = 'Bot Stopped';
+                startBtn.disabled = false;
+                stopBtn.disabled = true;
+            }
+
+            if (data.totalPnl !== undefined) {
+                const pnlElement = document.getElementById('totalPnl');
+                pnlElement.textContent = `${data.totalPnl.toFixed(4)} SOL`;
+                pnlElement.className = 'stat-value ' + (data.totalPnl >= 0 ? 'positive' : 'negative');
+            }
+
+            if (data.totalTrades !== undefined) {
+                document.getElementById('totalTrades').textContent = data.totalTrades;
+            }
+
+            if (data.successfulTrades !== undefined && data.totalTrades !== undefined) {
+                const rate = data.totalTrades > 0 ? (data.successfulTrades / data.totalTrades * 100) : 0;
+                document.getElementById('successRate').textContent = `${rate.toFixed(1)}%`;
+            }
+
+            if (data.activeTrades !== undefined) {
+                document.getElementById('activePositions').textContent = data.activeTrades.length;
+                updatePositionsList(data.activeTrades);
+            }
+        }
+
+        // Update positions list
+        function updatePositionsList(positions) {
+            const list = document.getElementById('positionsList');
+            
+            if (positions.length === 0) {
+                list.innerHTML = '<div class="empty-state">No active positions</div>';
+                return;
+            }
+
+            list.innerHTML = positions.map(pos => `
+                <div class="position">
+                    <div class="position-header">
+                        <div class="position-mint">${truncate(pos.mint)}</div>
+                        <div class="position-pnl ${pos.pnlPercentage >= 0 ? 'positive' : 'negative'}">
+                            ${pos.pnlPercentage >= 0 ? '+' : ''}${pos.pnlPercentage.toFixed(2)}%
+                        </div>
+                    </div>
+                    <div class="position-details">
+                        <div class="detail-item">
+                            <span class="detail-label">Buy Price</span>
+                            <span class="detail-value">${pos.buyPrice.toFixed(8)}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">Current Price</span>
+                            <span class="detail-value">${pos.currentPrice.toFixed(8)}</span>
+                        </div>
+                        <div class="detail-item">
+                            <span class="detail-label">PnL</span>
+                            <span class="detail-value ${pos.pnl >= 0 ? 'positive' : 'negative'}">
+                                ${pos.pnl.toFixed(4)} SOL
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Send AI command
+        async function sendCommand() {
+            const input = document.getElementById('aiInput');
+            const sendBtn = document.getElementById('sendBtn');
+            const message = input.value.trim();
+
+            if (!message) return;
+
+            sendBtn.disabled = true;
+            sendBtn.innerHTML = '<span class="loading"></span>';
+
+            try {
+                const response = await fetch('/api/command', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ message }),
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    showResponse(data.message, 'success');
+                    input.value = '';
+                    
+                    // Refresh status
+                    await fetchStatus();
+                } else {
+                    showResponse(data.message, 'error');
+                }
+            } catch (error) {
+                showResponse('Failed to process command', 'error');
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.textContent = 'Send';
+            }
+        }
+
+        // Show response
+        function showResponse(message, type) {
+            const box = document.getElementById('responseBox');
+            box.textContent = message;
+            box.className = `response-box ${type}`;
+            box.style.display = 'block';
+
+            setTimeout(() => {
+                box.style.display = 'none';
+            }, 5000);
+        }
+
+        // Start bot
+        async function startBot() {
+            try {
+                const response = await fetch('/api/start', { method: 'POST' });
+                const data = await response.json();
+                showResponse(data.message, data.success ? 'success' : 'error');
+            } catch (error) {
+                showResponse('Failed to start bot', 'error');
+            }
+        }
+
+        // Stop bot
+        async function stopBot() {
+            try {
+                const response = await fetch('/api/stop', { method: 'POST' });
+                const data = await response.json();
+                showResponse(data.message, data.success ? 'success' : 'error');
+            } catch (error) {
+                showResponse('Failed to stop bot', 'error');
+            }
+        }
+
+        // Fetch status
+        async function fetchStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const result = await response.json();
+                if (result.success) {
+                    updateStatus(result.data);
+                }
+            } catch (error) {
+                console.error('Failed to fetch status:', error);
+            }
+        }
+
+        // Fill prompt with suggestion
+        function fillPrompt(text) {
+            document.getElementById('aiInput').value = text;
+            document.getElementById('aiInput').focus();
+        }
+
+        // Handle enter key
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendCommand();
+            }
+        }
+
+        // Show notification
+        function showNotification(message) {
+            showResponse(message, 'success');
+        }
+
+        // Truncate address
+        function truncate(str) {
+            if (str.length <= 16) return str;
+            return str.slice(0, 8) + '...' + str.slice(-8);
+        }
+
+        // Initialize
+        connectWebSocket();
+        fetchStatus();
+        setInterval(fetchStatus, 5000);
+    </script>
+</body>
+</html>
