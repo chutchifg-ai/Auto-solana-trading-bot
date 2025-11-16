@@ -1,0 +1,41 @@
+{
+  "name": "auto-solana-trading-bot",
+  "version": "1.0.0",
+  "description": "Advanced automated trading bot for Solana tokens with AI-powered web interface",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "watch": "tsc --watch",
+    "clean": "rm -rf dist",
+    "web": "tsx src/web/server.ts",
+    "dev:web": "tsx watch src/web/server.ts"
+  },
+  "keywords": [
+    "solana",
+    "trading",
+    "bot",
+    "cryptocurrency",
+    "automated-trading",
+    "pumpportal"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.27.3",
+    "@solana/web3.js": "^1.95.2",
+    "axios": "^1.7.7",
+    "bs58": "^6.0.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.1",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.0",
+    "@types/node": "^22.9.0",
+    "@types/ws": "^8.5.13",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3"
+  }
+}
